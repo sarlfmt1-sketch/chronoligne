@@ -85,6 +85,20 @@ nav {
 #terminus-btn.visible { display: block; }
 #terminus-btn.holding { background: rgba(231,76,60,.75); color: #fff; transition: background .8s linear, color .8s linear; }
 
+/* Caisse */
+.cx-grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; }
+.cx-box { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:10px 4px; min-width:0; }
+.cx-lab { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; font-weight:700; }
+.cx-val { font-size:19px; font-weight:800; margin-top:4px; line-height:1.1; }
+.cx-sub { font-size:11px; color:var(--muted); margin-top:3px; }
+.cx-sell { width:100%; padding:20px 16px; border:none; border-radius:14px; background:var(--accent); color:#001018; font-size:20px; font-weight:800; display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
+.cx-sell:active { transform:scale(.98); }
+.cx-multi { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px; }
+.cx-multi button { padding:13px 4px; border:1px solid var(--border); border-radius:10px; background:var(--bg3); color:var(--text); font-size:14px; font-weight:700; cursor:pointer; }
+.cx-multi button:active { background:var(--bg2); }
+.cx-row { display:flex; gap:8px; align-items:center; }
+.cx-row input { min-width:0; margin:0; }
+
 /* ── EN DIRECT ── */
 .live-card {
   background: var(--bg2); border: 1px solid var(--border); border-radius: 14px;
@@ -114,8 +128,11 @@ nav {
 
 .next2-card {
   background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
-  display: flex; align-items: center; gap: 14px; opacity: 0.7;
+  display: flex; align-items: center; gap: 14px;
 }
+.next2-card > * { opacity: 0.7; }
+.next2-card.gps-on  { border: 2px solid var(--green); }
+.next2-card.gps-off { border: 2px solid var(--red); }
 .next2-card::before { display: none; }
 .next2-time { font-family: 'Share Tech Mono', monospace; font-size: 52px; font-weight: 700; color: rgba(255,255,255,0.6); min-width: 85px; }
 .next2-info { flex: 1; }
@@ -438,7 +455,8 @@ select option { background: var(--bg2); }
     <div id="live-content" style="display:none;gap:10px;flex-direction:column;flex:1">
 
       <!-- Arrêt SUIVANT +2 -->
-      <div class="next2-card" id="live-next2-card">
+      <!-- Appui LONG = GPS marche/arrêt · contour vert = GPS activé, rouge = éteint ou perdu -->
+      <div class="next2-card gps-off" id="live-next2-card" style="cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation">
         <div class="next2-time" id="live-next2-time">--:--</div>
         <div class="next2-info">
           <div class="next2-name" id="live-next2-name">—</div>
@@ -458,7 +476,8 @@ select option { background: var(--bg2); }
       </div>
 
       <!-- Arrêt PROCHAIN -->
-      <div class="next-card">
+      <!-- Appui court = arrêt suivant · appui long = arrêt précédent -->
+      <div class="next-card" id="live-next-card" style="cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">
         <div class="next-time" id="live-next-time">--:--</div>
         <div class="next-info">
           <div class="next-name" id="live-next-name">—</div>
@@ -467,18 +486,15 @@ select option { background: var(--bg2); }
       </div>
 
       <!-- Arrêt ACTUEL -->
-      <div class="live-card" id="live-current-card" style="display:flex;align-items:stretch;gap:8px">
-        <div style="flex:1;min-width:0">
-          <div class="stop-label">ACTUEL</div>
-          <div class="stop-time" id="live-current-time">--:--</div>
-          <div class="stop-name" id="live-current-name">—</div>
-          <div id="live-delta"></div>
-          <div class="progress-bar" style="margin-top:12px">
-            <div class="progress-fill" id="live-progress"></div>
-          </div>
+      <!-- Appui sur le bloc = 1 ticket vendu -->
+      <div class="live-card" id="live-current-card" style="cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation">
+        <div class="stop-label">ACTUEL</div>
+        <div class="stop-time" id="live-current-time">--:--</div>
+        <div class="stop-name" id="live-current-name">—</div>
+        <div id="live-delta"></div>
+        <div class="progress-bar" style="margin-top:12px">
+          <div class="progress-fill" id="live-progress"></div>
         </div>
-        <!-- Appui court = arrêt suivant · appui long = arrêt précédent -->
-        <button class="btn btn-primary" id="btn-next-stop" style="flex:0 0 66px;min-width:0;padding:4px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;line-height:1.15;text-align:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none"><span style="font-size:24px;line-height:1">✅</span><span>Arrêt<br>suivant</span></button>
       </div>
 
       <div class="live-bottom">
@@ -505,19 +521,10 @@ select option { background: var(--bg2); }
         <button class="btn btn-green btn-sm" onclick="goToNextTrip()" style="font-size:13px;padding:10px 14px;flex-shrink:0">▶ Suivant</button>
       </div>
 
-      <!-- Actions : 4 boutons en bas, sur une ligne -->
-      <div class="live-actions">
-        <button id="gps-toggle-btn" onclick="toggleGPS()" style="
-          display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-          padding:6px 4px;border-radius:10px;border:2px solid var(--muted);background:transparent;
-          color:var(--muted);font-family:'Rajdhani',sans-serif;font-weight:700;
-          font-size:13px;line-height:1.1;cursor:pointer;transition:all .2s;letter-spacing:.5px;flex:1;min-width:0;min-height:58px">
-          <span id="gps-dot" style="width:9px;height:9px;border-radius:50%;background:var(--muted);flex-shrink:0;transition:background .3s"></span>
-          <span id="gps-btn-label">GPS OFF</span>
-          <span id="gps-status-text" style="display:none"></span>
-          <div id="gps-accuracy" class="accuracy-badge" style="display:none"></div>
-        </button>
-        <button class="btn btn-green" id="ticket-btn" onclick="sellTicket()">🎫 Ticket<br><span id="ticket-btn-count" style="font-size:11px;font-weight:600;opacity:.85"></span></button>
+      <!-- Éléments GPS cachés (utilisés par le code) : l'état du GPS s'affiche sur le contour du bloc du haut -->
+      <div style="display:none">
+        <span id="gps-dot"></span><span id="gps-btn-label">GPS OFF</span>
+        <span id="gps-status-text"></span><div id="gps-accuracy" class="accuracy-badge"></div>
       </div>
       </div><!-- /live-bottom -->
 
@@ -628,42 +635,80 @@ select option { background: var(--bg2); }
   <!-- ══ GPS ══ -->
   <!-- ══ OPTIONS ══ -->
   <div class="view" id="view-caisse">
+    <!-- Tableau de bord -->
     <div class="card">
-      <div class="card-title">💰 ARGENT QUE JE DOIS</div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-        <div id="caisse-solde" style="font-size:34px;font-weight:800;color:var(--accent)">0.00€</div>
-        <button class="btn btn-secondary btn-sm" onclick="editCaisseSolde()">✏️ Corriger</button>
+      <div class="cx-grid3">
+        <div class="cx-box">
+          <div class="cx-lab">Tickets cumulés</div>
+          <div class="cx-val" id="cx-tickets" style="color:var(--green)">0</div>
+          <div class="cx-sub" id="cx-recette">0,00 €</div>
+        </div>
+        <div class="cx-box">
+          <div class="cx-lab">Déposé machine</div>
+          <div class="cx-val" id="cx-depose" style="color:#b388ff">0,00 €</div>
+          <div class="cx-sub" id="cx-nbdep">0 dépôt</div>
+        </div>
+        <div class="cx-box">
+          <div class="cx-lab">Reste à déposer</div>
+          <div class="cx-val" id="cx-reste" style="color:var(--orange)">0,00 €</div>
+          <div class="cx-sub">Argent que je dois</div>
+        </div>
+      </div>
+      <button class="btn btn-secondary btn-sm" style="width:100%;margin-top:10px" onclick="editCaisseSolde()">✏️ Corriger le montant</button>
+    </div>
+
+    <!-- Vente rapide -->
+    <div class="card">
+      <button class="cx-sell" onclick="sellTicket(1)"><span>+ 1 TICKET</span><span id="cx-sell-prix">2,50 €</span></button>
+      <div class="cx-multi">
+        <button onclick="sellTicket(2)" id="cx-m2">+2</button>
+        <button onclick="sellTicket(3)" id="cx-m3">+3</button>
+        <button onclick="sellTicket(4)" id="cx-m4">+4</button>
+      </div>
+      <button class="btn btn-secondary btn-sm" style="width:100%;margin-top:10px" onclick="undoLastSale()">↩️ Annuler la dernière vente</button>
+      <div class="form-label" style="margin-top:12px">PRIX D'UN TICKET (€)</div>
+      <input type="number" id="ticket-prix" min="0" step="0.05" oninput="saveTicketPrix()">
+    </div>
+
+    <!-- Lot de tickets / rattrapage -->
+    <div class="card">
+      <div class="card-title">🎫 AJOUTER UN LOT DE TICKETS</div>
+      <div class="cx-row">
+        <input type="number" id="cx-batch-qty" min="1" step="1" placeholder="Nb tickets (ex : 10)" oninput="updateBatchPreview()" style="flex:1.1">
+        <input type="date" id="cx-batch-date" style="flex:1">
+      </div>
+      <div id="cx-batch-preview" style="font-size:12px;color:var(--muted);margin:8px 0">Pour une journée passée ou une fin de service.</div>
+      <button class="btn btn-primary" style="width:100%" onclick="addBatchTickets()">➕ Ajouter</button>
+    </div>
+
+    <!-- Dépôt machine -->
+    <div class="card">
+      <div class="card-title">🏦 DÉCLARER UN DÉPÔT MACHINE</div>
+      <div class="cx-row">
+        <input type="number" id="cx-depot-montant" min="0" step="0.01" placeholder="Montant (ex : 32)" style="flex:1.1">
+        <input type="date" id="cx-depot-date" style="flex:1">
+      </div>
+      <div id="cx-depot-hint" style="font-size:12px;color:var(--muted);margin:8px 0">Ce que tu mets dans la machine au dépôt.</div>
+      <button class="btn btn-primary" style="width:100%;background:#b388ff;border-color:#b388ff;color:#111" onclick="addDeposit()">➕ Déposer</button>
+    </div>
+
+    <!-- Bilan / nouveau cycle -->
+    <div class="card">
+      <div class="cx-row">
+        <button class="btn btn-secondary" style="flex:1" onclick="copyCaisseBilan()">📋 Copier le bilan</button>
+        <button class="btn btn-danger" style="flex:1" onclick="resetCaisseCycle()">🗑 Nouveau cycle</button>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-title">🎫 BOUTON TICKET (EN DIRECT)</div>
-      <div class="form-label">PRIX D'UN TICKET (€)</div>
-      <input type="number" id="ticket-prix" min="0" step="0.05" oninput="saveTicketPrix()">
-      <button class="btn btn-secondary btn-sm" style="width:100%;margin-top:10px" onclick="undoTicket()">↩️ Annuler le dernier ticket vendu</button>
-    </div>
-
-    <div class="card">
-      <div class="card-title">📝 ENTRÉE DU JOUR</div>
-      <div class="form-label">DATE</div>
-      <input type="date" id="caisse-date">
-      <div class="form-label">SOMME DES TICKETS VENDUS (€)</div>
-      <input type="number" id="caisse-ventes" min="0" step="0.1" placeholder="Ex : 15" oninput="updateCaissePreview()">
-      <div class="form-label">ARGENT QUE JE DÉPOSE (€)</div>
-      <input type="number" id="caisse-depot" min="0" step="0.1" placeholder="Ex : 5" oninput="updateCaissePreview()">
-      <div id="caisse-preview" style="margin-top:10px;font-size:13px;color:var(--muted);line-height:1.6"></div>
-      <button class="btn btn-primary" style="width:100%;margin-top:10px" onclick="addCaisseEntry()">➕ Ajouter</button>
-    </div>
-
-    <div class="card">
       <div class="card-title">📊 CUMUL DU MOIS — TICKETS VENDUS</div>
-      <div id="caisse-summary" style="text-align:center;padding:6px 0">
+      <div style="text-align:center;padding:6px 0">
         <div style="font-size:26px;font-weight:800" id="caisse-total-mois">0.00€</div>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-title">📋 HISTORIQUE</div>
+      <div class="card-title">📋 JOURNAL (VENTES &amp; DÉPÔTS)</div>
       <div id="caisse-list"></div>
     </div>
   </div>
@@ -1186,8 +1231,12 @@ function updateLive() {
       } else { document.getElementById('live-next2-min').textContent = ''; }
     }
   } else {
-    next2Card.style.display = 'none';
+    next2Card.style.display = 'flex';
+    document.getElementById('live-next2-time').textContent = '--:--';
+    document.getElementById('live-next2-name').textContent = '—';
+    document.getElementById('live-next2-min').textContent = '';
   }
+  applyGpsBorder();
 
   // Barre trajet suivant — masquée car passage automatique
   const nextTripBar = document.getElementById('next-trip-bar');
@@ -1541,6 +1590,7 @@ function startGPS() {
       const lbl = document.getElementById('gps-btn-label');
       if(btn) { btn.style.borderColor = 'var(--green)'; btn.style.color = 'var(--green)'; btn.style.background = 'rgba(39,174,96,.1)'; }
       if(lbl) lbl.textContent = 'GPS ON';
+      applyGpsBorder();
       const st = document.getElementById('gps-status-text');
       if(st) st.textContent = `${lastGPSPos.lat.toFixed(5)}, ${lastGPSPos.lng.toFixed(5)} ±${Math.round(pos.coords.accuracy)}m`;
       const rc = document.getElementById('gps-record-coords');
@@ -1678,6 +1728,7 @@ function startGPS() {
       const lbl = document.getElementById('gps-btn-label');
       if(btn) { btn.style.borderColor = 'var(--red)'; btn.style.color = 'var(--red)'; btn.style.background = 'rgba(231,76,60,.1)'; }
       if(lbl) lbl.textContent = 'GPS PERDU';
+      applyGpsBorder();
       const st = document.getElementById('gps-status-text');
       if(st) st.textContent = 'GPS perdu';
     },
@@ -1699,9 +1750,37 @@ function stopGPS() {
   const lbl = document.getElementById('gps-btn-label');
   if(btn) { btn.style.borderColor = 'var(--muted)'; btn.style.color = 'var(--muted)'; btn.style.background = 'transparent'; }
   if(lbl) lbl.textContent = 'GPS OFF';
+  applyGpsBorder();
   const st = document.getElementById('gps-status-text');
   if(st) st.textContent = 'GPS non actif';
 }
+
+// Contour du bloc « après » (appui long = GPS marche/arrêt) : vert = GPS activé · rouge = GPS éteint ou signal perdu
+function applyGpsBorder() {
+  const c = document.getElementById('live-next2-card');
+  if(!c) return;
+  c.classList.toggle('gps-on', !!gpsActive);
+  c.classList.toggle('gps-off', !gpsActive);
+}
+function initGpsCard() {
+  const c = document.getElementById('live-next2-card');
+  if(!c || c._gpsInit) return;
+  c._gpsInit = true;
+  let timer = null;
+  const cancel = () => { if(timer) { clearTimeout(timer); timer = null; } };
+  c.addEventListener('pointerdown', () => {
+    cancel();
+    timer = setTimeout(() => {
+      timer = null;
+      if(navigator.vibrate) navigator.vibrate([30, 40, 30]);
+      toggleGPS();
+    }, 600);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => c.addEventListener(ev, cancel));
+  c.addEventListener('contextmenu', e => e.preventDefault());
+  applyGpsBorder();
+}
+setTimeout(initGpsCard, 0);
 
 function toggleGPS() {
   if(gpsActive || gpsWatchId !== null) { stopGPS(); toast('📍 GPS arrêté'); }
@@ -5464,13 +5543,13 @@ function saveCaisseSolde(v) {
 }
 
 function initCaisseView() {
-  if(_caisseInit) return;
-  _caisseInit = true;
-  const dateEl = document.getElementById('caisse-date');
-  if(dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0,10);
+  const today = _ticketToday();
+  const bd = document.getElementById('cx-batch-date');
+  const dd = document.getElementById('cx-depot-date');
+  if(bd) bd.value = today;
+  if(dd) dd.value = today;
   const prixEl = document.getElementById('ticket-prix');
   if(prixEl) prixEl.value = loadTicketPrix();
-  updateCaissePreview();
 }
 
 function editCaisseSolde() {
@@ -5484,55 +5563,33 @@ function editCaisseSolde() {
   toast('✅ Solde corrigé');
 }
 
-function updateCaissePreview() {
-  const solde  = loadCaisseSolde();
-  const ventes = parseFloat(document.getElementById('caisse-ventes').value) || 0;
-  const depot  = parseFloat(document.getElementById('caisse-depot').value) || 0;
-  const nouveauSolde = solde + ventes - depot;
-  const el = document.getElementById('caisse-preview');
-  if(el) {
-    el.innerHTML = 'Nouveau solde après cette entrée : <b style="color:var(--accent)">' + nouveauSolde.toFixed(2) + '€</b>';
-  }
-}
-
-function addCaisseEntry() {
-  const date   = document.getElementById('caisse-date').value || new Date().toISOString().slice(0,10);
-  const ventes = parseFloat(document.getElementById('caisse-ventes').value) || 0;
-  const depot  = parseFloat(document.getElementById('caisse-depot').value) || 0;
-
-  if(ventes <= 0 && depot <= 0) { toast('⚠️ Indique les ventes ou le dépôt du jour'); return; }
-
-  const soldeAvant = loadCaisseSolde();
-  const soldeApres = +(soldeAvant + ventes - depot).toFixed(2);
-  saveCaisseSolde(soldeApres);
-
-  const data = loadCaisse();
-  data.push({ id: 'c_' + Date.now(), date, ventes, depot, soldeApres });
-  saveCaisseData(data);
-
-  document.getElementById('caisse-ventes').value = '';
-  document.getElementById('caisse-depot').value = '';
-  updateCaissePreview();
-  renderCaisse();
-  toast('✅ Entrée ajoutée');
-}
-
-// ── Bouton TICKET (EN DIRECT) : 1 appui = 1 vente enregistrée dans la caisse ──
+// ── TICKETS, DÉPÔTS, BILAN ──────────────────────────────────────
 const TICKET_PRIX_KEY = 'chronoligne_ticket_prix';
+const CAISSE_LAST_KEY = 'chronoligne_caisse_last';
 function loadTicketPrix() {
   const v = parseFloat(localStorage.getItem(TICKET_PRIX_KEY));
   return isNaN(v) || v <= 0 ? 2.5 : v;
 }
 function saveTicketPrix() {
-  const v = parseFloat(document.getElementById('ticket-prix').value);
+  const el = document.getElementById('ticket-prix');
+  const v = parseFloat(el ? el.value : '');
   if(isNaN(v) || v <= 0) return;
   try { localStorage.setItem(TICKET_PRIX_KEY, String(v)); } catch(e) {}
   updateTicketBtn();
+  renderCaisse();
 }
 function _ticketToday() {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
+function _eur(n) { return n.toFixed(2).replace('.', ',') + ' €'; }
+function _caisseVisible() {
+  const v = document.getElementById('view-caisse');
+  return !!(v && v.classList.contains('active'));
+}
+function _setLastSale(o) { try { if(o) localStorage.setItem(CAISSE_LAST_KEY, JSON.stringify(o)); else localStorage.removeItem(CAISSE_LAST_KEY); } catch(e) {} }
+function _getLastSale() { try { return JSON.parse(localStorage.getItem(CAISSE_LAST_KEY) || 'null'); } catch(e) { return null; } }
+
 function updateTicketBtn() {
   const el = document.getElementById('ticket-btn-count');
   if(!el) return;
@@ -5540,49 +5597,157 @@ function updateTicketBtn() {
   const n = e && e.tickets ? e.tickets : 0;
   el.textContent = n > 0 ? n + ' vendu' + (n > 1 ? 's' : '') : loadTicketPrix().toFixed(2) + '€';
 }
-function sellTicket() {
+
+// Ajoute qty tickets à la date donnée (une seule ligne par jour)
+function addTickets(qty, date) {
   const prix = loadTicketPrix();
-  const today = _ticketToday();
+  const amount = +(qty * prix).toFixed(2);
   const data = loadCaisse();
-  const soldeApres = +(loadCaisseSolde() + prix).toFixed(2);
+  const soldeApres = +(loadCaisseSolde() + amount).toFixed(2);
   saveCaisseSolde(soldeApres);
-  let entry = data.find(e => e.date === today);
+  let entry = data.find(e => e.date === date);
   if(entry) {
-    entry.ventes = +((entry.ventes || 0) + prix).toFixed(2);
-    entry.tickets = (entry.tickets || 0) + 1;
+    entry.ventes = +((entry.ventes || 0) + amount).toFixed(2);
+    entry.tickets = (entry.tickets || 0) + qty;
     entry.soldeApres = soldeApres;
   } else {
-    entry = { id: 'c_' + Date.now(), date: today, ventes: prix, depot: 0, tickets: 1, soldeApres };
+    entry = { id: 'c_' + Date.now(), date, ventes: amount, depot: 0, tickets: qty, soldeApres };
     data.push(entry);
   }
   saveCaisseData(data);
+  _setLastSale({ date, qty });
   updateTicketBtn();
-  if(navigator.vibrate) navigator.vibrate(40);
-  toast('🎫 +' + prix.toFixed(2) + '€ — ' + entry.tickets + ' ticket' + (entry.tickets > 1 ? 's' : '') + ' aujourd\'hui (' + entry.ventes.toFixed(2) + '€)');
-  if(document.getElementById('view-caisse').classList.contains('active')) renderCaisse();
+  return { entry, amount };
 }
-function undoTicket() {
-  const today = _ticketToday();
+
+// Vente rapide (bouton EN DIRECT : 1 · onglet Caisse : 1 à 4)
+function sellTicket(qty) {
+  qty = qty || 1;
+  const r = addTickets(qty, _ticketToday());
+  if(navigator.vibrate) navigator.vibrate(40);
+  toast('🎫 +' + r.amount.toFixed(2) + '€ — ' + r.entry.tickets + ' ticket' + (r.entry.tickets > 1 ? 's' : '') + ' aujourd\'hui (' + r.entry.ventes.toFixed(2) + '€)');
+  if(_caisseVisible()) renderCaisse();
+}
+
+function updateBatchPreview() {
+  const q = parseInt(document.getElementById('cx-batch-qty').value);
+  const el = document.getElementById('cx-batch-preview');
+  if(!el) return;
+  el.textContent = q > 0
+    ? q + ' ticket' + (q > 1 ? 's' : '') + ' × ' + loadTicketPrix().toFixed(2).replace('.', ',') + ' € = ' + _eur(q * loadTicketPrix())
+    : 'Pour une journée passée ou une fin de service.';
+}
+
+function addBatchTickets() {
+  const qtyEl = document.getElementById('cx-batch-qty');
+  const date = document.getElementById('cx-batch-date').value || _ticketToday();
+  const qty = parseInt(qtyEl.value);
+  if(isNaN(qty) || qty <= 0) { toast('⚠️ Indique un nombre de tickets (ex : 10)'); return; }
+  const r = addTickets(qty, date);
+  qtyEl.value = '';
+  updateBatchPreview();
+  renderCaisse();
+  toast('✅ ' + qty + ' ticket' + (qty > 1 ? 's' : '') + ' ajouté' + (qty > 1 ? 's' : '') + ' (+' + r.amount.toFixed(2) + '€)');
+}
+
+function addDeposit() {
+  const montantEl = document.getElementById('cx-depot-montant');
+  const date = document.getElementById('cx-depot-date').value || _ticketToday();
+  const montant = parseFloat((montantEl.value || '').replace(',', '.'));
+  if(isNaN(montant) || montant <= 0) { toast('⚠️ Indique un montant de dépôt (ex : 32)'); return; }
   const data = loadCaisse();
-  const entry = data.find(e => e.date === today);
-  if(!entry || !entry.tickets) { toast('⚠️ Aucun ticket vendu aujourd\'hui'); return; }
-  const retrait = Math.min(loadTicketPrix(), entry.ventes || 0);
-  entry.tickets -= 1;
+  const soldeApres = +(loadCaisseSolde() - montant).toFixed(2);
+  saveCaisseSolde(soldeApres);
+  let entry = data.find(e => e.date === date);
+  if(entry) {
+    entry.depot = +((entry.depot || 0) + montant).toFixed(2);
+    entry.nbDepots = (entry.nbDepots || (entry.depot - montant > 0 ? 1 : 0)) + 1;
+    entry.soldeApres = soldeApres;
+  } else {
+    data.push({ id: 'c_' + Date.now(), date, ventes: 0, depot: montant, nbDepots: 1, tickets: 0, soldeApres });
+  }
+  saveCaisseData(data);
+  montantEl.value = '';
+  renderCaisse();
+  toast('🏦 Dépôt de ' + montant.toFixed(2) + '€ enregistré');
+}
+
+// Annule la dernière vente (+1, +2, +3, +4 ou lot)
+function undoLastSale() {
+  const last = _getLastSale();
+  const date = last ? last.date : _ticketToday();
+  const qty = last ? last.qty : 1;
+  const data = loadCaisse();
+  const entry = data.find(e => e.date === date);
+  if(!entry || !entry.tickets) { _setLastSale(null); toast('⚠️ Aucune vente à annuler'); return; }
+  const q = Math.min(qty, entry.tickets);
+  const retrait = Math.min(+(q * loadTicketPrix()).toFixed(2), entry.ventes || 0);
+  entry.tickets -= q;
   entry.ventes = +((entry.ventes || 0) - retrait).toFixed(2);
   const soldeApres = +(loadCaisseSolde() - retrait).toFixed(2);
   saveCaisseSolde(soldeApres);
   entry.soldeApres = soldeApres;
   const vide = entry.ventes <= 0 && (entry.depot || 0) <= 0 && entry.tickets <= 0;
   saveCaisseData(vide ? data.filter(e => e.id !== entry.id) : data);
+  _setLastSale(null);
   updateTicketBtn();
   renderCaisse();
-  toast('↩️ Ticket annulé (−' + retrait.toFixed(2) + '€)');
+  toast('↩️ ' + q + ' ticket' + (q > 1 ? 's' : '') + ' annulé' + (q > 1 ? 's' : '') + ' (−' + retrait.toFixed(2) + '€)');
+}
+
+function _copyText(text) {
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch(e) { return false; }
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallback());
+  }
+  return Promise.resolve(fallback());
+}
+
+function copyCaisseBilan() {
+  const data = loadCaisse().slice().sort((a,b) => a.date.localeCompare(b.date));
+  const tickets = data.reduce((s,e) => s + (e.tickets || 0), 0);
+  const recette = data.reduce((s,e) => s + (e.ventes || 0), 0);
+  const depose  = data.reduce((s,e) => s + (e.depot || 0), 0);
+  const reste   = loadCaisseSolde();
+  const detail = data.map(e => {
+    const d = new Date(e.date + 'T00:00').toLocaleDateString('fr-FR', {weekday:'short', day:'2-digit', month:'2-digit'});
+    const parts = [];
+    if(e.ventes) parts.push((e.tickets ? e.tickets + ' ticket' + (e.tickets > 1 ? 's' : '') + ' ' : '') + '(+' + _eur(e.ventes) + ')');
+    if(e.depot) parts.push('Dépôt (−' + _eur(e.depot) + ')');
+    return '• ' + d + ' : ' + parts.join(' · ');
+  }).join('\n');
+  const text = 'BILAN CAISSE (' + new Date().toLocaleDateString('fr-FR') + ')\n'
+    + 'Tickets vendus : ' + tickets + '\n'
+    + 'Recette totale : ' + _eur(recette) + '\n'
+    + 'Total déposé machine : ' + _eur(depose) + '\n'
+    + 'Reste à déposer : ' + _eur(reste)
+    + (detail ? '\n\nDÉTAIL :\n' + detail : '');
+  _copyText(text).then(ok => toast(ok ? '📋 Bilan copié' : '⚠️ Copie impossible'));
+}
+
+function resetCaisseCycle() {
+  if(!confirm('Nouveau cycle : effacer tout le cumul (tickets, dépôts, journal) et remettre le montant dû à 0 ?')) return;
+  saveCaisseData([]);
+  saveCaisseSolde(0);
+  _setLastSale(null);
+  updateTicketBtn();
+  renderCaisse();
+  toast('🗑 Nouveau cycle démarré');
 }
 setTimeout(updateTicketBtn, 0);
 
 // ── « Arrêt suivant » : appui court = arrêt suivant, appui long (0,6 s) = arrêt précédent ──
 function initNextStopLongPress() {
-  const b = document.getElementById('btn-next-stop');
+  const b = document.getElementById('live-next-card');
   if(!b || b._lpInit) return;
   b._lpInit = true;
   let timer = null, longFired = false;
@@ -5606,6 +5771,16 @@ function initNextStopLongPress() {
   });
 }
 setTimeout(initNextStopLongPress, 0);
+
+// ── Bloc « actuel » : un appui = 1 ticket vendu (enregistré dans la caisse) ──
+function initCurrentCardTicket() {
+  const c = document.getElementById('live-current-card');
+  if(!c || c._tkInit) return;
+  c._tkInit = true;
+  c.addEventListener('contextmenu', e => e.preventDefault());
+  c.addEventListener('click', () => sellTicket(1));
+}
+setTimeout(initCurrentCardTicket, 0);
 
 // ── « TERMINUS » : appui court = terminus du trajet, appui long (0,8 s) = arrêter le service ──
 function initTerminusLongPress() {
@@ -5638,48 +5813,69 @@ setTimeout(initTerminusLongPress, 0);
 function deleteCaisseEntry(id) {
   const data = loadCaisse();
   const entry = data.find(e => e.id === id);
-  if(entry) {
-    // Annule l'effet de cette entrée sur le solde courant
-    const soldeCorrige = +(loadCaisseSolde() - entry.ventes + entry.depot).toFixed(2);
-    saveCaisseSolde(soldeCorrige);
-  }
+  if(!entry) return;
+  if(!confirm('Supprimer cette ligne du journal ?')) return;
+  // Annule l'effet de cette ligne sur le montant dû
+  saveCaisseSolde(+(loadCaisseSolde() - (entry.ventes || 0) + (entry.depot || 0)).toFixed(2));
   saveCaisseData(data.filter(e => e.id !== id));
+  _setLastSale(null);
   renderCaisse();
 }
 
 function renderCaisse() {
   const listEl = document.getElementById('caisse-list');
-  const soldeEl = document.getElementById('caisse-solde');
-  const totalMoisEl = document.getElementById('caisse-total-mois');
   if(!listEl) return;
-
+  const $ = id => document.getElementById(id);
+  const prix = loadTicketPrix();
   const solde = loadCaisseSolde();
-  if(soldeEl) soldeEl.textContent = solde.toFixed(2) + '€';
-  updateTicketBtn();
-
   const data = loadCaisse().slice().sort((a,b) => b.date.localeCompare(a.date));
 
+  const tickets = data.reduce((s,e) => s + (e.tickets || 0), 0);
+  const recette = data.reduce((s,e) => s + (e.ventes || 0), 0);
+  const depose  = data.reduce((s,e) => s + (e.depot || 0), 0);
+  const nbDep   = data.reduce((s,e) => s + (e.nbDepots || ((e.depot || 0) > 0 ? 1 : 0)), 0);
+
+  if($('cx-tickets')) $('cx-tickets').textContent = tickets;
+  if($('cx-recette')) $('cx-recette').textContent = _eur(recette);
+  if($('cx-depose'))  $('cx-depose').textContent  = _eur(depose);
+  if($('cx-nbdep'))   $('cx-nbdep').textContent   = nbDep + ' dépôt' + (nbDep > 1 ? 's' : '');
+  if($('cx-reste')) {
+    $('cx-reste').textContent = _eur(solde);
+    $('cx-reste').style.color = solde < 0 ? 'var(--red)' : (solde === 0 ? 'var(--green)' : 'var(--orange)');
+  }
+  if($('cx-sell-prix')) $('cx-sell-prix').textContent = _eur(prix);
+  [2,3,4].forEach(n => { const b = $('cx-m' + n); if(b) b.textContent = '+' + n + ' (' + _eur(n * prix) + ')'; });
+  if($('cx-depot-hint')) {
+    $('cx-depot-hint').textContent = solde > 0
+      ? 'Montant en attente de dépôt : ' + _eur(solde)
+      : (solde < 0 ? 'Dépôts supérieurs aux ventes de ' + _eur(Math.abs(solde)) : 'Tout est déposé (0,00 € restant).');
+  }
+  updateTicketBtn();
+
   if(!data.length) {
-    listEl.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:16px">Aucune entrée</div>';
+    listEl.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:16px">Aucune opération</div>';
   } else {
     listEl.innerHTML = data.map(e => {
       const dateLabel = new Date(e.date + 'T00:00').toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'});
+      const lignes = [];
+      if(e.ventes) lignes.push('<div style="font-size:12px"><b style="color:var(--green)">+' + _eur(e.ventes) + '</b> <span style="color:var(--muted)">' + (e.tickets ? e.tickets + ' ticket' + (e.tickets > 1 ? 's' : '') : 'ventes') + '</span></div>');
+      if(e.depot)  lignes.push('<div style="font-size:12px"><b style="color:#b388ff">−' + _eur(e.depot) + '</b> <span style="color:var(--muted)">dépôt machine</span></div>');
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">'
         + '<div>'
         +   '<div style="font-weight:700;font-size:13px">' + dateLabel + '</div>'
-        +   '<div style="font-size:11px;color:var(--muted)">Ventes : ' + e.ventes.toFixed(2) + '€' + (e.tickets ? ' (' + e.tickets + ' ticket' + (e.tickets > 1 ? 's' : '') + ')' : '') + ' · Dépôt : ' + e.depot.toFixed(2) + '€</div>'
+        +   lignes.join('')
         + '</div>'
         + '<div style="display:flex;align-items:center;gap:10px">'
-        +   '<div style="font-weight:700;color:var(--accent)">' + e.soldeApres.toFixed(2) + '€</div>'
+        +   '<div style="text-align:right"><div style="font-size:10px;color:var(--muted)">reste</div><div style="font-weight:700;color:var(--accent)">' + (e.soldeApres || 0).toFixed(2) + '€</div></div>'
         +   '<button onclick="deleteCaisseEntry(\'' + e.id + '\')" style="background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer">🗑</button>'
         + '</div>'
-      + '</div>';
+        + '</div>';
     }).join('');
   }
 
-  const ym = new Date().toISOString().slice(0,7);
-  const totalVentesMois = data.filter(e => e.date.startsWith(ym)).reduce((s,e) => s + e.ventes, 0);
-  if(totalMoisEl) totalMoisEl.textContent = totalVentesMois.toFixed(2) + '€';
+  const ym = _ticketToday().slice(0,7);
+  const totalVentesMois = data.filter(e => e.date.startsWith(ym)).reduce((s,e) => s + (e.ventes || 0), 0);
+  if($('caisse-total-mois')) $('caisse-total-mois').textContent = totalVentesMois.toFixed(2) + '€';
 }
 
 // ── Service du jour dans EN DIRECT (état vide) ───────────────────
