@@ -656,6 +656,7 @@ select option { background: var(--bg2); }
   </div>
 
   <div class="view" id="view-caisse">
+    <button class="btn btn-secondary" style="width:100%" onclick="closeCaisse()">✖ Fermer la caisse</button>
     <!-- Tableau de bord -->
     <div class="card">
       <div class="cx-grid3">
@@ -726,8 +727,10 @@ select option { background: var(--bg2); }
   <div class="view" id="view-options">
     <div class="card">
       <button class="btn btn-secondary" style="width:100%" onclick="showView('view-caisse')">💰 Ouvrir la caisse</button>
+      <button class="btn btn-secondary" id="opt-params-open" style="width:100%;margin-top:8px" onclick="toggleParams(true)">⚙ Ouvrir les paramètres</button>
     </div>
-    <div class="card">
+    <div class="card" id="card-params" style="display:none">
+      <button class="btn btn-secondary" style="width:100%;margin-bottom:12px" onclick="toggleParams(false)">✖ Fermer les paramètres</button>
       <div class="card-title">⚙ PARAMÈTRES</div>
       <div class="form-label">RAYON ARRIVÉE GPS (mètres)</div>
       <input type="number" id="opt-gps-radius" value="80" min="20" max="300">
@@ -767,63 +770,9 @@ select option { background: var(--bg2); }
     </div>
 
     <div class="card">
-      <div class="card-title">🗑 GESTION</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-danger btn-sm" onclick="resetAll()">⚠ Tout réinitialiser</button>
-      </div>
-    </div>
-
-    <div class="card" id="card-install" style="border-color:rgba(0,212,255,.3)">
-      <div class="card-title">📲 INSTALLER SUR ANDROID</div>
-      <div style="font-size:12px;color:var(--orange);background:rgba(243,156,18,.08);border:1px solid rgba(243,156,18,.3);border-radius:8px;padding:10px;margin-bottom:12px;line-height:1.7">
-        ⚠️ Ce fichier HTML ne peut pas s'installer automatiquement.<br>
-        Suis ces étapes dans <b>Chrome</b> :
-      </div>
-      <div style="font-size:13px;line-height:2;color:var(--text)">
-        <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:6px">
-          <span style="background:var(--accent);color:#000;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0;margin-top:2px">1</span>
-          <span>Ouvre ce fichier dans <b>Google Chrome</b> sur Android</span>
-        </div>
-        <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:6px">
-          <span style="background:var(--accent);color:#000;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0;margin-top:2px">2</span>
-          <span>Appuie sur les <b>3 points ⋮</b> en haut à droite</span>
-        </div>
-        <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:6px">
-          <span style="background:var(--accent);color:#000;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0;margin-top:2px">3</span>
-          <span>Appuie sur <b>"Ajouter à l'écran d'accueil"</b></span>
-        </div>
-        <div style="display:flex;align-items:flex-start;gap:8px">
-          <span style="background:var(--accent);color:#000;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0;margin-top:2px">4</span>
-          <span>Confirme avec <b>"Ajouter"</b> → icône sur l'écran d'accueil ✅</span>
-        </div>
-      </div>
-      <div style="margin-top:12px;font-size:11px;color:var(--muted);text-align:center;line-height:1.5">
-        💡 Sur Samsung Internet : Menu → "Ajouter page à" → "Écran d'accueil"
-      </div>
-      <!-- Bouton caché, activé si Chrome détecte le prompt natif -->
-      <button class="btn btn-primary" id="install-btn" style="width:100%;margin-top:10px;display:none" onclick="pwaInstall()">
-        📲 Installer automatiquement
-      </button>
-      <div id="install-hint" style="display:none"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">☀️ MODE SOLEIL</div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.4">Fond blanc et textes noirs pour bien lire l'écran en plein soleil. Le bouton ☀️ en haut de l'écran permet aussi de le changer.</div>
-      <button id="sun-opt-btn" class="btn btn-secondary" style="width:100%" onclick="toggleSunMode()">☀️ Activer le mode soleil</button>
-    </div>
-
-    <div class="card" style="border-color:rgba(255,193,7,.3)">
-      <div class="card-title">💡 ÉCRAN TOUJOURS ALLUMÉ</div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6">
-        Empêche l'écran de s'éteindre pendant la conduite.
-      </div>
-      <div style="display:flex;align-items:center;justify-content:space-between">
-        <span style="font-size:13px" id="wakelock-label">Statut : <span id="wakelock-status" style="color:var(--muted)">inactif</span></span>
-        <button class="btn btn-secondary btn-sm" id="wakelock-btn" onclick="toggleWakeLock()" style="min-width:80px">🔆 Activer</button>
-      </div>
-      <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5" id="wakelock-note">
-        Se désactive automatiquement si tu quittes l'app.
+      <div style="display:flex;gap:10px">
+        <button id="sun-opt-btn" class="btn btn-secondary" style="flex:1;padding:16px 6px" onclick="toggleSunMode()">☀️ Mode soleil</button>
+        <button id="wakelock-btn" class="btn btn-secondary" style="flex:1;padding:16px 6px" onclick="toggleWakeLock()">💡 Écran normal</button>
       </div>
     </div>
 
@@ -1144,6 +1093,16 @@ function autoAdvanceByTime() {
 // ══════════════════════════════════════════════
 // NAVIGATION
 // ══════════════════════════════════════════════
+function toggleParams(open) {
+  document.getElementById('card-params').style.display = open ? 'block' : 'none';
+  document.getElementById('opt-params-open').style.display = open ? 'none' : 'block';
+  if(open) document.getElementById('card-params').scrollIntoView({ block: 'start' });
+}
+
+function closeCaisse() {
+  showView(window._caisseFrom && window._caisseFrom !== 'view-caisse' ? window._caisseFrom : 'view-options');
+}
+
 function showView(id) {
   const _ids = [...document.querySelectorAll('.nav-btn')].map(b => b.dataset.view);
   const _prev = document.querySelector('.view.active');
@@ -1152,6 +1111,7 @@ function showView(id) {
   document.querySelectorAll('.nav-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.view === id);
   });
+  if(id === 'view-caisse' && _prev && _prev.id !== 'view-caisse') window._caisseFrom = _prev.id;   // pour y revenir à la fermeture
   const _view = document.getElementById(id);
   _view.classList.add('active');
   const _newIdx = _ids.indexOf(id);
@@ -1926,7 +1886,7 @@ function applySun(on) {
   const b = document.getElementById('sun-btn');
   if(b) b.textContent = on ? '🌙' : '☀️';
   const o = document.getElementById('sun-opt-btn');
-  if(o) o.textContent = on ? '🌙 Repasser en mode nuit' : '☀️ Activer le mode soleil';
+  if(o) o.textContent = on ? '🌙 Mode nuit' : '☀️ Mode soleil';
 }
 function toggleSunMode() {
   const on = !document.documentElement.classList.contains('sun');
@@ -5468,22 +5428,6 @@ function saveAll() {
 }
 
 
-function resetAll() {
-  showModal('⚠️ Tout réinitialiser ?', `
-    <div style="font-size:13px;color:var(--muted);margin-bottom:16px">GPS, options et trajets actifs seront effacés. Les feuilles de service restent.</div>
-    <div style="display:flex;gap:10px">
-      <button class="btn btn-danger" style="flex:1;padding:14px" onclick="confirmResetAll()">⚠️ Réinitialiser</button>
-      <button class="btn btn-secondary btn-sm" style="padding:14px" onclick="closeModal()">Annuler</button>
-    </div>
-  `);
-}
-function confirmResetAll() {
-  const lib = db.stopLibrary || {};
-  db = { services: [], gpsCoords: {}, stopLibrary: lib, options: { gpsRadius: 80, departRadius: 50, earlyTol: 30, lateTol: 120 } };
-  activeService = null; activeTripIdx = null; activeStopIdx = 0;
-  saveDB(); closeModal(); location.reload();
-}
-
 // ══════════════════════════════════════════════
 // MODAL
 // ══════════════════════════════════════════════
@@ -6523,7 +6467,11 @@ function updateWakeLockUI() {
     statusEl.textContent = on ? 'actif' : 'inactif';
     statusEl.style.color = on ? 'var(--green)' : 'var(--muted)';
   }
-  if(btn) { btn.textContent = on ? '🔅 Désactiver' : '🔆 Activer'; }
+  if(btn) {
+    btn.textContent = on ? '🔆 Écran allumé' : '💡 Écran normal';
+    btn.style.color = on ? 'var(--green)' : '';
+    btn.style.borderColor = on ? 'var(--green)' : '';
+  }
 }
 
 // Réacquisition automatique au retour au premier plan
