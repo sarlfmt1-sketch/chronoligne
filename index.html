@@ -90,6 +90,16 @@ nav {
 #terminus-btn.visible { display: block; }
 #terminus-btn.holding { background: rgba(231,76,60,.75); color: #fff; transition: background .8s linear, color .8s linear; }
 
+/* Arrêts du trajet */
+.ar-row { display:flex; align-items:center; gap:14px; padding:12px 14px; border-radius:12px; background:var(--card); border:1px solid var(--border); }
+.ar-time { font-family:'Rajdhani',sans-serif; font-weight:700; font-size:26px; min-width:62px; color:var(--muted); line-height:1; }
+.ar-name { font-size:20px; font-weight:700; line-height:1.2; min-width:0; overflow-wrap:anywhere; }
+.ar-row.done { opacity:.4; }
+.ar-row.cur { border-color:var(--accent); background:rgba(0,212,255,.1); box-shadow:inset 4px 0 0 var(--accent); }
+.ar-row.cur .ar-time { color:var(--orange); }
+.ar-row.next { border-color:rgba(255,255,255,.18); }
+.ar-row.next .ar-time { color:var(--text); }
+
 /* Caisse */
 .cx-grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; }
 .cx-box { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:10px 4px; min-width:0; }
@@ -639,6 +649,12 @@ select option { background: var(--bg2); }
 
   <!-- ══ GPS ══ -->
   <!-- ══ OPTIONS ══ -->
+  <!-- ARRÊTS du trajet en cours -->
+  <div class="view" id="view-arrets">
+    <div class="card" id="arrets-head" style="display:none"></div>
+    <div id="arrets-list" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+
   <div class="view" id="view-caisse">
     <!-- Tableau de bord -->
     <div class="card">
@@ -708,6 +724,9 @@ select option { background: var(--bg2); }
   </div>
 
   <div class="view" id="view-options">
+    <div class="card">
+      <button class="btn btn-secondary" style="width:100%" onclick="showView('view-caisse')">💰 Ouvrir la caisse</button>
+    </div>
     <div class="card">
       <div class="card-title">⚙ PARAMÈTRES</div>
       <div class="form-label">RAYON ARRIVÉE GPS (mètres)</div>
@@ -832,8 +851,8 @@ select option { background: var(--bg2); }
     <button class="nav-btn" data-view="view-options" onclick="showView('view-options')">
       <span class="ico">⚙</span>OPTIONS
     </button>
-    <button class="nav-btn" data-view="view-caisse" onclick="showView('view-caisse')">
-      <span class="ico">💰</span>CAISSE
+    <button class="nav-btn" data-view="view-arrets" onclick="showView('view-arrets')">
+      <span class="ico">🚏</span>ARRÊTS
     </button>
   </nav>
 
@@ -1144,6 +1163,7 @@ function showView(id) {
   if(id === 'view-service') renderSvcList();
   if(id === 'view-options') loadOptions();
   if(id === 'view-live' && !activeService) updateLiveTodaySvc();
+  if(id === 'view-arrets') renderArrets(true);
   if(id === 'view-caisse') { initCaisseView(); renderCaisse(); }
 }
 
@@ -1198,7 +1218,57 @@ function showView(id) {
 // ══════════════════════════════════════════════
 // EN DIRECT
 // ══════════════════════════════════════════════
+function renderArrets(force) {
+  const head = document.getElementById('arrets-head');
+  const list = document.getElementById('arrets-list');
+  if(!list) return;
+  const hasActive = activeService && activeTripIdx !== null && activeService.trips[activeTripIdx];
+  const trip = hasActive ? activeService.trips[activeTripIdx] : null;
+  const nextIsPreviewing = trip && trip.stops[activeStopIdx + 1]?._previewing;
+  const curIdx = trip ? (nextIsPreviewing ? activeStopIdx + 1 : activeStopIdx) : -1;
+  const key = trip ? (activeService.id + '|' + activeTripIdx + '|' + curIdx + '|' + trip.stops.length) : 'none';
+  if(!force && key === renderArrets._key) return;
+  const changed = key !== renderArrets._key;
+  renderArrets._key = key;
+
+  list.textContent = '';
+  if(!trip || !trip.stops.length) {
+    head.style.display = 'none';
+    const e = document.createElement('div');
+    e.style.cssText = 'text-align:center;color:var(--muted);padding:40px 16px;font-size:15px';
+    e.textContent = 'Aucun trajet en cours';
+    list.appendChild(e);
+    return;
+  }
+  head.style.display = 'block';
+  head.innerHTML = '';
+  const t = document.createElement('div');
+  t.style.cssText = 'font-weight:700;font-size:15px;line-height:1.25';
+  t.textContent = trip.label || ('Trajet ' + (activeTripIdx + 1));
+  const sub = document.createElement('div');
+  sub.style.cssText = 'font-size:12px;color:var(--muted);margin-top:4px';
+  sub.textContent = 'Arrêt ' + (curIdx + 1) + ' / ' + trip.stops.length;
+  head.appendChild(t); head.appendChild(sub);
+
+  let curEl = null;
+  trip.stops.forEach((st, i) => {
+    const row = document.createElement('div');
+    row.className = 'ar-row' + (i < curIdx ? ' done' : i === curIdx ? ' cur' : i === curIdx + 1 ? ' next' : '');
+    const tm = document.createElement('div'); tm.className = 'ar-time'; tm.textContent = st.time || '--:--';
+    const nm = document.createElement('div'); nm.className = 'ar-name'; nm.textContent = cleanStopDisplay(st.name);
+    row.appendChild(tm); row.appendChild(nm);
+    list.appendChild(row);
+    if(i === curIdx) curEl = row;
+  });
+  // On centre l'arrêt actuel à l'ouverture de l'onglet et à chaque changement d'arrêt
+  if(curEl && (force || changed)) setTimeout(() => curEl.scrollIntoView({ block: 'center' }), 0);
+}
+function renderArretsIfVisible() {
+  if(document.getElementById('view-arrets').classList.contains('active')) renderArrets(false);
+}
+
 function updateLive() {
+  renderArretsIfVisible();
   const hasActive = activeService && activeTripIdx !== null;
   document.getElementById('live-empty').style.display = hasActive ? 'none' : 'flex';
   if(!hasActive) updateLiveTodaySvc();
